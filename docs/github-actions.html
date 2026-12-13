@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="/ghr/favicon.ico" sizes="any">
+  <link rel="icon" href="/ghr/favicon-32x32.png" type="image/png" sizes="32x32">
+  <script src="/ghr/site.js" defer></script>
+  <title>GitHub Actions — ghr</title>
+  <meta name="description" content="A toolkit for GitHub releases.">
+  <meta property="og:title" content="GitHub Actions">
+  <meta property="og:description" content="A toolkit for GitHub releases.">
+  <meta property="og:type" content="website">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#f7f8f3; --bg2:#edf0e6; --bg3:#dfe4d3;
+      --text:#171a15; --muted:#59624f; --border:#d7decd;
+      --orange:#ee6e41; --link:#b84b25; --accent-bg:#fff0e8; --paper:#fffefb;
+      --header-height:76px;
+    }
+    body { background:var(--bg); color:var(--text); font-family:'DM Sans',system-ui,-apple-system,sans-serif; min-height:100vh; line-height:1.65; }
+    a { color:var(--link); text-decoration:none; }
+    :focus-visible { outline:3px solid var(--link); outline-offset:4px; }
+    [id] { scroll-margin-top:calc(var(--header-height) + 24px); }
+    .skip-link { position:fixed; top:8px; left:16px; z-index:30; transform:translateY(-160%); padding:8px 16px; background:var(--paper); border:1px solid var(--border); border-radius:6px; }
+    .skip-link:focus { transform:none; }
+    code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+    code { font-size:0.9em; background:var(--bg2); border-radius:4px; padding:2px 6px; }
+    pre { background:var(--bg2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:18px 20px; overflow-x:auto; font-size:13px; line-height:1.6; }
+    pre code { background:none; padding:0; color:inherit; }
+    .code-block { position:relative; margin:16px 0; min-width:0; }
+    .code-block pre { margin:0; padding-right:60px; }
+    .copy-button { position:absolute; top:8px; right:8px; display:flex; align-items:center; justify-content:center; width:32px; height:32px; border:1px solid var(--border); border-radius:6px; background:var(--paper); color:var(--muted); cursor:pointer; }
+    .copy-button:hover, .copy-button.copied { color:var(--link); border-color:var(--link); }
+    .copy-button:disabled { cursor:wait; }
+    .copy-status { display:block; font-size:13px; margin-top:6px; }
+    .copy-status:empty { display:none; }
+    h1, h2, h3 { font-family:'DM Serif Display',Georgia,serif; letter-spacing:-0.02em; }
+    .layout { max-width:880px; margin:0 auto; padding:48px 32px 96px; }
+    .site-header { position:sticky; top:0; z-index:20; background:var(--paper); border-bottom:1px solid var(--border); }
+    .header-inner { display:flex; align-items:center; gap:32px; min-height:var(--header-height); max-width:1320px; margin:auto; padding:12px 32px; }
+    .site-brand { font-size:28px; font-weight:700; letter-spacing:-0.06em; color:#000; }
+    .site-nav { display:flex; align-items:center; gap:24px; margin-left:auto; }
+    .site-nav a { font-size:14px; font-weight:600; color:var(--link); }
+    .site-nav a:hover, .site-nav a[aria-current] { text-decoration:underline; text-underline-offset:4px; }
+    .header-cta { background:var(--orange); color:var(--text); white-space:nowrap; }
+    .hero-art { display:block; width:100%; height:auto; border-radius:10px; margin:0 0 28px; }
+    .page-actions { display:flex; gap:12px; flex-wrap:wrap; margin:24px 0 32px; }
+    .btn { display:inline-flex; align-items:center; font-size:14px; font-weight:700; padding:11px 20px; border-radius:8px; transition:transform 0.15s ease, opacity 0.15s ease; }
+    .btn:hover { transform:translateY(-1px); }
+    .btn-primary { background:var(--orange); color:var(--text); }
+    .btn-secondary { background:var(--paper); color:var(--link); border:1px solid var(--border); }
+    section + section { margin-top:48px; }
+    .post-list { display:flex; flex-direction:column; gap:16px; }
+    .post-card { background:var(--paper); border:1px solid var(--border); border-radius:12px; padding:22px 24px; }
+    .post-card h3 { font-size:18px; margin-bottom:6px; }
+    .post-card p { color:var(--muted); font-size:14px; }
+    .post-card .read-more { display:inline-block; margin-top:10px; font-size:13px; font-weight:700; color:var(--link); }
+    .prose h2 { font-size:24px; margin:32px 0 14px; }
+    .prose h3 { font-size:19px; margin:24px 0 10px; }
+    .prose p { margin-bottom:16px; }
+    .prose ul, .prose ol { margin:0 0 16px 24px; }
+    .prose li { margin-bottom:6px; }
+    .prose blockquote { border-left:3px solid var(--orange); padding-left:16px; color:var(--muted); margin:0 0 16px; }
+    .prose h1 { font-size:36px; line-height:1.2; margin:24px 0; }
+    .prose h4, .prose h5, .prose h6 { margin:20px 0 10px; }
+    .prose a { color:var(--link); text-decoration:underline; text-underline-offset:3px; }
+    .prose a.btn { text-decoration:none; }
+    .prose a.btn-primary { color:var(--text); }
+    .prose pre { margin:16px 0; }
+    .prose table { display:block; overflow-x:auto; border-collapse:collapse; margin:20px 0; }
+    .prose th, .prose td { border:1px solid var(--border); padding:8px 12px; text-align:left; }
+    .prose th { background:var(--bg2); }
+    .prose img { max-width:100%; }
+    .prose hr { border:0; border-top:1px solid var(--border); margin:24px 0; }
+    .docs-layout { max-width:1320px; padding-top:32px; }
+    .docs-shell { display:grid; grid-template-columns:260px minmax(0,1fr); gap:56px; align-items:start; }
+    .docs-sidebar { position:sticky; top:calc(var(--header-height) + 24px); max-height:calc(100dvh - var(--header-height) - 48px); overflow-y:auto; padding:4px 12px 12px 0; }
+    .docs-menu > summary { display:none; }
+    .docs-index { font-size:14px; }
+    .docs-index-title { color:var(--muted); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; margin:0 0 16px 12px; }
+    .docs-index ul { list-style:none; }
+    .docs-group { margin-bottom:12px; }
+    .docs-group > summary { cursor:pointer; font-weight:700; padding:8px 12px; border-radius:6px; }
+    .docs-group > summary:hover { background:var(--bg2); }
+    .docs-group ul { margin:4px 0 0 20px; padding-left:8px; border-left:1px solid var(--border); }
+    .docs-index a { display:block; border-radius:6px; padding:7px 12px; margin:2px 0; color:var(--link); overflow-wrap:anywhere; }
+    .docs-index a:hover { background:var(--bg2); }
+    .docs-index a[aria-current="page"] { background:var(--accent-bg); font-weight:700; }
+    .docs { min-width:0; max-width:80ch; overflow-wrap:anywhere; }
+    .docs h1, .docs h2, .docs h3, .docs h4, .docs h5, .docs h6 { font-family:'DM Sans',system-ui,sans-serif; font-weight:700; }
+    .docs h1 { font-size:clamp(28px,4vw,38px); margin-top:0; }
+    .docs h2 { border-top:1px solid var(--border); padding-top:24px; }
+    .docs pre, .docs table { max-width:100%; overflow-wrap:normal; }
+    .doc-source { margin-top:32px; font-size:13px; color:var(--muted); }
+    .back-link { display:inline-block; margin-bottom:24px; font-size:13px; color:var(--muted); }
+    .back-link:hover { color:var(--text); }
+    .attribution { margin-top:12px; font-size:12px; color:var(--muted); }
+    .layout-footer { margin-top:64px; padding-top:24px; border-top:1px solid var(--border); font-size:12px; color:var(--muted); text-align:center; }
+    .layout-footer a { text-decoration:underline; text-underline-offset:2px; }
+    @media (max-width:959px) {
+      .docs-shell { display:block; }
+      .docs-sidebar { position:static; max-height:none; padding:0; margin-bottom:28px; }
+      .docs-menu { border:1px solid var(--border); border-radius:8px; background:var(--paper); }
+      .docs-menu > summary { display:list-item; cursor:pointer; font-weight:700; padding:12px 16px; }
+      .docs-index { padding:12px 16px; border-top:1px solid var(--border); }
+      .docs-index-title { display:none; }
+      .docs { max-width:none; }
+    }
+    @media (max-width:600px) {
+      :root { --header-height:112px; }
+      .header-inner { flex-wrap:wrap; gap:8px 16px; padding:12px 20px; }
+      .site-nav { order:3; width:100%; margin:0; justify-content:center; }
+      .header-cta { margin-left:auto; padding:8px 14px; }
+      .layout { padding:28px 20px 56px; }
+      .layout-footer { margin-top:40px; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .btn { transition:none; }
+      .btn:hover { transform:none; }
+    }
+.mcss-gap{gap:16px;}@media (min-width: 768px){.mcss-md-gap{gap:24px;}}  </style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header"><div class="header-inner">
+  <a href="/ghr/" class="site-brand" aria-label="ghr home">ghr</a>
+  <nav class="site-nav" aria-label="Main navigation">
+    <a href="/ghr/docs/getting-started.html" aria-current="location">Docs</a>
+    <a href="/ghr/blog">Blog</a>
+    <a href="https://github.com/cataggar/ghr">GitHub</a>
+  </nav>
+  <a href="/ghr/docs/getting-started.html" class="btn header-cta">Get started</a>
+</div></header>
+<div class="layout docs-layout">
+<div class="docs-shell">
+<aside class="docs-sidebar"><details class="docs-menu" open><summary>Documentation menu</summary>
+<nav class="docs-index" aria-label="Documentation"><p class="docs-index-title">Documentation</p><ul>
+<li><details class="docs-group" open><summary>Getting started</summary><ul>
+<li><a href="/ghr/docs/getting-started.html">Quick start</a></li>
+<li><a href="/ghr/docs.html">Overview</a></li>
+<li><a href="/ghr/docs/install.html">Installation</a></li>
+<li><a href="/ghr/docs/examples.html">Examples</a></li>
+</ul></details></li>
+<li><details class="docs-group" open><summary>Guides</summary><ul>
+<li><a href="/ghr/docs/download.html">Download assets</a></li>
+<li><a href="/ghr/docs/github-actions.html" aria-current="page">GitHub Actions</a></li>
+<li><a href="/ghr/docs/wsl-linking.html">WSL linking</a></li>
+<li><a href="/ghr/docs/troubleshooting.html">Troubleshooting</a></li>
+</ul></details></li>
+<li><details class="docs-group" open><summary>Reference</summary><ul>
+<li><a href="/ghr/docs/usage.html">Usage</a></li>
+<li><a href="/ghr/docs/directories.html">Directories</a></li>
+<li><a href="/ghr/docs/verification.html">Verification</a></li>
+</ul></details></li>
+<li><details class="docs-group" open><summary>Development</summary><ul>
+<li><a href="/ghr/docs/install-identifiers.html">Install identifiers</a></li>
+<li><a href="/ghr/docs/reproducible-builds.html">Reproducible builds</a></li>
+</ul></details></li>
+</ul></nav></details></aside>
+<main id="main-content" tabindex="-1" class="prose docs">
+<h1><a href="#github-actions" id="github-actions"></a>GitHub Actions</h1>
+<p><code>cataggar/ghr</code> provides composite actions that bootstrap a verified static
+<code>ghr</code> binary using the runner's Node runtime and cache installed tools or
+downloaded release assets across workflow runs—without needing Python, <code>pipx</code>,
+<code>curl</code>, <code>gh</code>, or system packages:</p>
+<ul>
+<li><a href="https://github.com/cataggar/ghr/blob/main/actions/install/README.md"><code>cataggar/ghr/actions/install</code></a> — install one
+or more tools onto <code>PATH</code> with cross-run caching.</li>
+<li><a href="https://github.com/cataggar/ghr/blob/main/actions/download/README.md"><code>cataggar/ghr/actions/download</code></a> — download
+(and optionally extract) one or more release assets with cross-run caching.</li>
+<li><a href="https://github.com/cataggar/ghr/blob/main/actions/setup/README.md"><code>cataggar/ghr/actions/setup</code></a> — install one
+exact, verified static <code>ghr</code> CLI release onto <code>PATH</code>.</li>
+</ul>
+<h2><a href="#installing-tools-actionsinstall" id="installing-tools-actionsinstall"></a>Installing tools (<code>actions/install</code>)</h2>
+<p>Pass one or more tool specs in <code>tools:</code>. Multi-line <code>tools:</code> blocks are
+installed in a single <code>ghr install</code> invocation and share one cache entry:</p>
+<pre><code class="language-yaml">permissions:
+  contents: read
+  attestations: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Zig and Wasmtime via ghr
+        uses: cataggar/ghr/actions/install@v0.10.5
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tools: |
+            cataggar/zig@v0.17.1 RWSGOq2NVecA2UPNdBUZykf1CCb147pkmdtYxgb3Ti+JO/wCYvhbAb/U
+            bytecodealliance/wasmtime@v50.0.1
+</code></pre>
+<p>Each non-empty line in <code>tools:</code> is one install request (<code>owner/repo[@tag]</code>),
+optionally followed by an inline minisign public key. When a public key is
+supplied (inline or via the action-level <code>minisign:</code> input), <code>ghr</code> requires and
+verifies the release's <code>&lt;asset&gt;.minisig</code> signature sidecar.</p>
+<h3><a href="#pinning-the-action" id="pinning-the-action"></a>Pinning the action</h3>
+<p>The actions live in the same repository as <code>ghr</code> and share its release tags:
+pinning <code>@v0.10.5</code> pins both the action definition and the verified static
+<code>ghr</code> binary. Pick the latest release from
+<a href="https://github.com/cataggar/ghr/releases">the releases page</a>.</p>
+<p>When pinning the action to a commit SHA, specify <code>ghr-version</code> explicitly:</p>
+<pre><code class="language-yaml">- uses: cataggar/ghr/actions/install@&lt;commit-sha&gt;
+  with:
+    ghr-version: v0.10.5
+    tools: bytecodealliance/wasmtime@v50.0.1
+</code></pre>
+<h2><a href="#attestations" id="attestations"></a>Attestations</h2>
+<p>By default, <code>ghr</code> checks for
+<a href="https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/verify-attestations-offline">GitHub artifact attestations</a>
+in two places:</p>
+<ol>
+<li><strong>Bootstrap (<code>actions/setup</code>)</strong>: verifies <code>cataggar/ghr</code>'s own Sigstore
+release provenance attestation before running <code>ghr</code>.</li>
+<li><strong>Tool verification (<code>ghr install</code> / <code>ghr download</code>)</strong>: queries GitHub's
+Attestations API by the downloaded asset's SHA-256 digest.</li>
+</ol>
+<p>Attestation checks are <strong>fail-closed</strong>:</p>
+<ul>
+<li>If a release has no published attestations (<code>404</code> or an empty attestation
+list), <code>ghr</code> proceeds with other verifiers (GitHub asset SHA-256 digest,
+<code>.sha256</code> sidecars, minisign, <code>.sigstore.json</code> sidecars, Authenticode).</li>
+<li>If the Attestations API request itself fails (such as <code>403 Forbidden</code> from a
+token missing permission, or a rate limit), <code>ghr</code> treats that as a hard error
+rather than assuming the release is unattested.</li>
+</ul>
+<h3><a href="#recommended-grant-attestations-read" id="recommended-grant-attestations-read"></a>Recommended: grant <code>attestations: read</code></h3>
+<p>If your workflow sets an explicit <code>permissions:</code> block (or your repository
+restricts default <code>GITHUB_TOKEN</code> permissions), grant <code>contents: read</code> and
+<code>attestations: read</code> and pass <code>GH_TOKEN</code>:</p>
+<pre><code class="language-yaml">permissions:
+  contents: read
+  attestations: read
+</code></pre>
+<h3><a href="#skipping-tool-attestation-verification-skip-attestation" id="skipping-tool-attestation-verification-skip-attestation"></a>Skipping tool attestation verification (<code>skip-attestation</code>)</h3>
+<p>To skip the GitHub artifact attestation lookup for installed tools in
+<code>actions/install</code> (or <code>actions/download</code>) while keeping checksum, minisign,
+<code>.sigstore.json</code> sidecar, and Authenticode verification enabled, set
+<code>skip-attestation: true</code>:</p>
+<pre><code class="language-yaml">- name: Install Zig and Wasmtime via ghr
+  uses: cataggar/ghr/actions/install@v0.10.5
+  env:
+    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  with:
+    skip-attestation: true
+    tools: |
+      cataggar/zig@v0.17.1 RWSGOq2NVecA2UPNdBUZykf1CCb147pkmdtYxgb3Ti+JO/wCYvhbAb/U
+      bytecodealliance/wasmtime@v50.0.1
+</code></pre>
+<p>(<code>skip-attestation</code> maps to <code>ghr install --skip-attestation</code>. To also bypass
+the provenance attestation check when bootstrapping the <code>ghr</code> binary itself,
+pass a trusted <code>ghr-sha256</code> digest matching the <code>cataggar/ghr</code> release asset.)</p>
+<h2><a href="#downloading-assets-actionsdownload" id="downloading-assets-actionsdownload"></a>Downloading assets (<code>actions/download</code>)</h2>
+<p>Use <code>cataggar/ghr/actions/download</code> when you want release archives downloaded
+or extracted into a specific directory (<code>dest</code>) rather than installed into the
+managed tool directory:</p>
+<pre><code class="language-yaml">- uses: cataggar/ghr/actions/download@v0.10.5
+  env:
+    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  with:
+    tools: |
+      burntsushi/ripgrep@15.1.0
+      sharkdp/fd@v10.2.0
+    extract: true
+    strip-components: 1
+    dest: ./bin
+</code></pre>
+<h2><a href="#caching-and-container-notes" id="caching-and-container-notes"></a>Caching and container notes</h2>
+<ul>
+<li><strong>Tool cache key</strong>: <code>actions/install</code> hashes the runner OS, architecture,
+target ABI (such as glibc vs. musl), normalized tool specs, verification
+flags/keys, install layout version, and <code>ghr</code> version. Changing any of these
+invalidates the cache automatically.</li>
+<li><strong>Setup cache</strong>: <code>actions/setup</code> caches the <code>ghr</code> binary archive separately
+(<code>ghr-cache: true</code>) and rehashes and reverifies the archive on every restore
+before executing it.</li>
+<li><strong>Minimal Linux containers</strong>: If a job container omits <code>ca-certificates</code>,
+<code>actions/setup</code> materializes the Node runtime's TLS root bundle under
+<code>$RUNNER_TEMP</code> and exports <code>SSL_CERT_FILE</code> for <code>ghr</code>.</li>
+</ul>
+<h2><a href="#signing-releases" id="signing-releases"></a>Signing releases</h2>
+<p><code>ghr</code> includes built-in minisign key generation and signing powered by
+<a href="https://github.com/cataggar/minizign"><code>cataggar/minizign</code></a>, so workflows can
+sign release artifacts without installing an external <code>minisign</code> binary.</p>
+<h3><a href="#1-provision-repository-secrets" id="1-provision-repository-secrets"></a>1. Provision repository secrets</h3>
+<p>With <code>gh</code> authenticated locally for the target repository, generate a key pair
+and upload <code>MINISIGN_SECRET_KEY</code> to GitHub Actions secrets:</p>
+<pre><code class="language-sh">ghr minisign generate
+# Or target a specific repository:
+ghr minisign generate --repo OWNER/REPO
+</code></pre>
+<p>This creates <code>minisign.key</code> (mode <code>0600</code> / owner-only ACL) and <code>minisign.pub</code>
+in the current directory and uploads <code>MINISIGN_SECRET_KEY</code>. Never commit
+<code>minisign.key</code>; publish <code>minisign.pub</code> in your README or documentation so
+users can verify your releases.</p>
+<p>If secret upload fails after local key creation, retry using the existing pair
+rather than generating a new key:</p>
+<pre><code class="language-sh">ghr minisign generate --repo OWNER/REPO --reuse-existing-local-pair --force
+</code></pre>
+<p>To use a password-protected key instead, set <code>MINISIGN_PASSWORD</code> in your local
+environment and pass <code>--encrypt</code> (<code>ghr minisign generate --encrypt</code>).</p>
+<h3><a href="#2-sign-release-artifacts-in-ci" id="2-sign-release-artifacts-in-ci"></a>2. Sign release artifacts in CI</h3>
+<p>After bootstrapping <code>ghr</code> (via <code>cataggar/ghr/actions/setup</code>), sign release
+archives directly from the environment secret:</p>
+<pre><code class="language-yaml">- uses: cataggar/ghr/actions/setup@v0.10.5
+- run: ghr minisign sign artifact.tar.gz
+  env:
+    MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+</code></pre>
+<p>Each input file produces <code>&lt;file&gt;.minisig</code> alongside the artifact. If the key
+was created with <code>--encrypt</code>, also pass
+<code>MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}</code>.</p>
+<p class="doc-source"><a href="https://github.com/cataggar/ghr/blob/main/doc/github-actions.md">View Markdown source</a></p></main>
+</div>
+
+  <footer class="layout-footer">
+    Built with <a href="https://github.com/cataggar/merjs">merjs</a> &middot; Zig 0.17.1 &middot;
+    <a href="https://github.com/cataggar/ghr">github.com/cataggar/ghr</a><br>
+    <span class="attribution">Logo by
+      <a href="https://www.instagram.com/my_artistic_sidetrip/">Talia Blasquez</a>,
+      licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+    </span>
+  </footer>
+</div></body>
+</html>

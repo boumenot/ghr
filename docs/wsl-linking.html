@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="/ghr/favicon.ico" sizes="any">
+  <link rel="icon" href="/ghr/favicon-32x32.png" type="image/png" sizes="32x32">
+  <script src="/ghr/site.js" defer></script>
+  <title>WSL: linking Windows-side bins (ghr link / ghr unlink) — ghr</title>
+  <meta name="description" content="A toolkit for GitHub releases.">
+  <meta property="og:title" content="WSL: linking Windows-side bins (ghr link / ghr unlink)">
+  <meta property="og:description" content="A toolkit for GitHub releases.">
+  <meta property="og:type" content="website">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#f7f8f3; --bg2:#edf0e6; --bg3:#dfe4d3;
+      --text:#171a15; --muted:#59624f; --border:#d7decd;
+      --orange:#ee6e41; --link:#b84b25; --accent-bg:#fff0e8; --paper:#fffefb;
+      --header-height:76px;
+    }
+    body { background:var(--bg); color:var(--text); font-family:'DM Sans',system-ui,-apple-system,sans-serif; min-height:100vh; line-height:1.65; }
+    a { color:var(--link); text-decoration:none; }
+    :focus-visible { outline:3px solid var(--link); outline-offset:4px; }
+    [id] { scroll-margin-top:calc(var(--header-height) + 24px); }
+    .skip-link { position:fixed; top:8px; left:16px; z-index:30; transform:translateY(-160%); padding:8px 16px; background:var(--paper); border:1px solid var(--border); border-radius:6px; }
+    .skip-link:focus { transform:none; }
+    code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+    code { font-size:0.9em; background:var(--bg2); border-radius:4px; padding:2px 6px; }
+    pre { background:var(--bg2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:18px 20px; overflow-x:auto; font-size:13px; line-height:1.6; }
+    pre code { background:none; padding:0; color:inherit; }
+    .code-block { position:relative; margin:16px 0; min-width:0; }
+    .code-block pre { margin:0; padding-right:60px; }
+    .copy-button { position:absolute; top:8px; right:8px; display:flex; align-items:center; justify-content:center; width:32px; height:32px; border:1px solid var(--border); border-radius:6px; background:var(--paper); color:var(--muted); cursor:pointer; }
+    .copy-button:hover, .copy-button.copied { color:var(--link); border-color:var(--link); }
+    .copy-button:disabled { cursor:wait; }
+    .copy-status { display:block; font-size:13px; margin-top:6px; }
+    .copy-status:empty { display:none; }
+    h1, h2, h3 { font-family:'DM Serif Display',Georgia,serif; letter-spacing:-0.02em; }
+    .layout { max-width:880px; margin:0 auto; padding:48px 32px 96px; }
+    .site-header { position:sticky; top:0; z-index:20; background:var(--paper); border-bottom:1px solid var(--border); }
+    .header-inner { display:flex; align-items:center; gap:32px; min-height:var(--header-height); max-width:1320px; margin:auto; padding:12px 32px; }
+    .site-brand { font-size:28px; font-weight:700; letter-spacing:-0.06em; color:#000; }
+    .site-nav { display:flex; align-items:center; gap:24px; margin-left:auto; }
+    .site-nav a { font-size:14px; font-weight:600; color:var(--link); }
+    .site-nav a:hover, .site-nav a[aria-current] { text-decoration:underline; text-underline-offset:4px; }
+    .header-cta { background:var(--orange); color:var(--text); white-space:nowrap; }
+    .hero-art { display:block; width:100%; height:auto; border-radius:10px; margin:0 0 28px; }
+    .page-actions { display:flex; gap:12px; flex-wrap:wrap; margin:24px 0 32px; }
+    .btn { display:inline-flex; align-items:center; font-size:14px; font-weight:700; padding:11px 20px; border-radius:8px; transition:transform 0.15s ease, opacity 0.15s ease; }
+    .btn:hover { transform:translateY(-1px); }
+    .btn-primary { background:var(--orange); color:var(--text); }
+    .btn-secondary { background:var(--paper); color:var(--link); border:1px solid var(--border); }
+    section + section { margin-top:48px; }
+    .post-list { display:flex; flex-direction:column; gap:16px; }
+    .post-card { background:var(--paper); border:1px solid var(--border); border-radius:12px; padding:22px 24px; }
+    .post-card h3 { font-size:18px; margin-bottom:6px; }
+    .post-card p { color:var(--muted); font-size:14px; }
+    .post-card .read-more { display:inline-block; margin-top:10px; font-size:13px; font-weight:700; color:var(--link); }
+    .prose h2 { font-size:24px; margin:32px 0 14px; }
+    .prose h3 { font-size:19px; margin:24px 0 10px; }
+    .prose p { margin-bottom:16px; }
+    .prose ul, .prose ol { margin:0 0 16px 24px; }
+    .prose li { margin-bottom:6px; }
+    .prose blockquote { border-left:3px solid var(--orange); padding-left:16px; color:var(--muted); margin:0 0 16px; }
+    .prose h1 { font-size:36px; line-height:1.2; margin:24px 0; }
+    .prose h4, .prose h5, .prose h6 { margin:20px 0 10px; }
+    .prose a { color:var(--link); text-decoration:underline; text-underline-offset:3px; }
+    .prose a.btn { text-decoration:none; }
+    .prose a.btn-primary { color:var(--text); }
+    .prose pre { margin:16px 0; }
+    .prose table { display:block; overflow-x:auto; border-collapse:collapse; margin:20px 0; }
+    .prose th, .prose td { border:1px solid var(--border); padding:8px 12px; text-align:left; }
+    .prose th { background:var(--bg2); }
+    .prose img { max-width:100%; }
+    .prose hr { border:0; border-top:1px solid var(--border); margin:24px 0; }
+    .docs-layout { max-width:1320px; padding-top:32px; }
+    .docs-shell { display:grid; grid-template-columns:260px minmax(0,1fr); gap:56px; align-items:start; }
+    .docs-sidebar { position:sticky; top:calc(var(--header-height) + 24px); max-height:calc(100dvh - var(--header-height) - 48px); overflow-y:auto; padding:4px 12px 12px 0; }
+    .docs-menu > summary { display:none; }
+    .docs-index { font-size:14px; }
+    .docs-index-title { color:var(--muted); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; margin:0 0 16px 12px; }
+    .docs-index ul { list-style:none; }
+    .docs-group { margin-bottom:12px; }
+    .docs-group > summary { cursor:pointer; font-weight:700; padding:8px 12px; border-radius:6px; }
+    .docs-group > summary:hover { background:var(--bg2); }
+    .docs-group ul { margin:4px 0 0 20px; padding-left:8px; border-left:1px solid var(--border); }
+    .docs-index a { display:block; border-radius:6px; padding:7px 12px; margin:2px 0; color:var(--link); overflow-wrap:anywhere; }
+    .docs-index a:hover { background:var(--bg2); }
+    .docs-index a[aria-current="page"] { background:var(--accent-bg); font-weight:700; }
+    .docs { min-width:0; max-width:80ch; overflow-wrap:anywhere; }
+    .docs h1, .docs h2, .docs h3, .docs h4, .docs h5, .docs h6 { font-family:'DM Sans',system-ui,sans-serif; font-weight:700; }
+    .docs h1 { font-size:clamp(28px,4vw,38px); margin-top:0; }
+    .docs h2 { border-top:1px solid var(--border); padding-top:24px; }
+    .docs pre, .docs table { max-width:100%; overflow-wrap:normal; }
+    .doc-source { margin-top:32px; font-size:13px; color:var(--muted); }
+    .back-link { display:inline-block; margin-bottom:24px; font-size:13px; color:var(--muted); }
+    .back-link:hover { color:var(--text); }
+    .attribution { margin-top:12px; font-size:12px; color:var(--muted); }
+    .layout-footer { margin-top:64px; padding-top:24px; border-top:1px solid var(--border); font-size:12px; color:var(--muted); text-align:center; }
+    .layout-footer a { text-decoration:underline; text-underline-offset:2px; }
+    @media (max-width:959px) {
+      .docs-shell { display:block; }
+      .docs-sidebar { position:static; max-height:none; padding:0; margin-bottom:28px; }
+      .docs-menu { border:1px solid var(--border); border-radius:8px; background:var(--paper); }
+      .docs-menu > summary { display:list-item; cursor:pointer; font-weight:700; padding:12px 16px; }
+      .docs-index { padding:12px 16px; border-top:1px solid var(--border); }
+      .docs-index-title { display:none; }
+      .docs { max-width:none; }
+    }
+    @media (max-width:600px) {
+      :root { --header-height:112px; }
+      .header-inner { flex-wrap:wrap; gap:8px 16px; padding:12px 20px; }
+      .site-nav { order:3; width:100%; margin:0; justify-content:center; }
+      .header-cta { margin-left:auto; padding:8px 14px; }
+      .layout { padding:28px 20px 56px; }
+      .layout-footer { margin-top:40px; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .btn { transition:none; }
+      .btn:hover { transform:none; }
+    }
+.mcss-gap{gap:16px;}@media (min-width: 768px){.mcss-md-gap{gap:24px;}}  </style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header"><div class="header-inner">
+  <a href="/ghr/" class="site-brand" aria-label="ghr home">ghr</a>
+  <nav class="site-nav" aria-label="Main navigation">
+    <a href="/ghr/docs/getting-started.html" aria-current="location">Docs</a>
+    <a href="/ghr/blog">Blog</a>
+    <a href="https://github.com/cataggar/ghr">GitHub</a>
+  </nav>
+  <a href="/ghr/docs/getting-started.html" class="btn header-cta">Get started</a>
+</div></header>
+<div class="layout docs-layout">
+<div class="docs-shell">
+<aside class="docs-sidebar"><details class="docs-menu" open><summary>Documentation menu</summary>
+<nav class="docs-index" aria-label="Documentation"><p class="docs-index-title">Documentation</p><ul>
+<li><details class="docs-group" open><summary>Getting started</summary><ul>
+<li><a href="/ghr/docs/getting-started.html">Quick start</a></li>
+<li><a href="/ghr/docs.html">Overview</a></li>
+<li><a href="/ghr/docs/install.html">Installation</a></li>
+<li><a href="/ghr/docs/examples.html">Examples</a></li>
+</ul></details></li>
+<li><details class="docs-group" open><summary>Guides</summary><ul>
+<li><a href="/ghr/docs/download.html">Download assets</a></li>
+<li><a href="/ghr/docs/github-actions.html">GitHub Actions</a></li>
+<li><a href="/ghr/docs/wsl-linking.html" aria-current="page">WSL linking</a></li>
+<li><a href="/ghr/docs/troubleshooting.html">Troubleshooting</a></li>
+</ul></details></li>
+<li><details class="docs-group" open><summary>Reference</summary><ul>
+<li><a href="/ghr/docs/usage.html">Usage</a></li>
+<li><a href="/ghr/docs/directories.html">Directories</a></li>
+<li><a href="/ghr/docs/verification.html">Verification</a></li>
+</ul></details></li>
+<li><details class="docs-group" open><summary>Development</summary><ul>
+<li><a href="/ghr/docs/install-identifiers.html">Install identifiers</a></li>
+<li><a href="/ghr/docs/reproducible-builds.html">Reproducible builds</a></li>
+</ul></details></li>
+</ul></nav></details></aside>
+<main id="main-content" tabindex="-1" class="prose docs">
+<h1><a href="#wsl-linking-windows-side-bins-ghr-link--ghr-unlink" id="wsl-linking-windows-side-bins-ghr-link--ghr-unlink"></a>WSL: linking Windows-side bins (<code>ghr link</code> / <code>ghr unlink</code>)</h1>
+<p>When ghr is installed on Windows, a parallel WSL distribution can expose the
+same tools without re-downloading them. <code>ghr link &lt;id&gt;</code> resolves the exact
+Windows install from ghr's inventory and creates entries in <code>~/.local/bin</code> for
+that ID's persisted command names:</p>
+<ul>
+<li><code>.exe</code> commands → Linux symlinks pointing directly at the Windows-side <code>.exe</code>
+(via <code>/mnt/c/...</code>); WSL interop runs the PE binary transparently.</li>
+<li><code>.cmd</code> commands → small executable bash wrappers (<code>target_kind: &quot;script&quot;</code>)
+that invoke <code>cmd.exe /d /c call '&lt;windows-path&gt;' &quot;$@&quot;</code> via WSL interop (for
+example <code>npm</code> and <code>npx</code> alongside <code>node.exe</code> in Windows Node.js archives).</li>
+</ul>
+<pre><code class="language-sh"># Link an executable already on the Windows %PATH% (no install needed).
+ghr link --path az           # → bash wrapper that runs az.cmd via cmd.exe
+ghr unlink --path az
+</code></pre>
+<p>Notes:</p>
+<ul>
+<li><code>ghr link</code> is a <strong>reconciler</strong>. Without <code>--bin</code>, it makes the WSL link set match the current Windows install — adding new bins, updating moved ones, and removing entries that disappeared from <code>ghr.json</code>. With <code>--bin &lt;name&gt;</code> filters (for example <code>--bin node --bin npm</code>), only the named entries are touched.</li>
+<li>For <code>.exe</code> commands, the symlink target is the real <code>.exe</code> under the inventory-selected unit, not the Windows shim. A <code>C:\…</code> symlink target would not trigger interop; the WSL path is required. For <code>.cmd</code> commands, the bash wrapper passes the converted Windows drive path (<code>C:\…</code>) to <code>cmd.exe /d /c call</code> because Linux binfmt interop cannot execute <code>.cmd</code> batch scripts directly. Note that <code>cmd.exe</code> does not support UNC working directories (<code>\\wsl.localhost\...</code>) and resets its working directory to <code>C:\Windows</code> when invoked from a Linux-only filesystem path; run workspace-sensitive <code>.cmd</code> commands (such as <code>npm install</code>) from a mounted Windows drive (<code>/mnt/c/...</code>) or install a Linux-native build inside WSL.</li>
+<li>Note for Node.js / <code>npm</code> installs: <code>npm install -g</code> defaults to writing global shims inside the extracted unit directory next to <code>node.exe</code> (<code>%~dp0</code>), which is replaced on <code>ghr install</code> upgrades and is not automatically added to <code>PATH</code>. Configure a dedicated user global prefix (for example <code>npm config set prefix &quot;%APPDATA%\npm&quot;</code>) if you use <code>npm install -g</code>.</li>
+<li>Both commands require <code>WSL_INTEROP</code> to be set. They refuse to run outside WSL so you don't accidentally create dangling links on bare Linux or macOS.</li>
+<li>IDs are canonicalized to lowercase. Multiple IDs sourced from the same repository remain independent.</li>
+<li>Raw wasm modules are refused because direct symlinks to <code>.wasm</code> bytes are not executable through WSL interop.</li>
+</ul>
+<h2><a href="#bare-executable-form" id="bare-executable-form"></a>Bare executable form</h2>
+<p>A one-segment argument is ambiguous: an existing install ID or ID manifest
+wins; otherwise ghr retains the historical Windows-PATH behavior. Use <code>--id</code>
+or <code>--path</code> to select explicitly. PATH mode resolves the name via <code>where.exe</code>
+(honouring <code>PATHEXT</code>), converts the result with <code>wslpath -u</code>, and writes an
+entry in ghr's bin directory based on the resolved file's extension:</p>
+<ul>
+<li><code>.exe</code> / <code>.com</code> → symlink. WSL interop direct-executes the PE image, no extra process hop.</li>
+<li><code>.cmd</code> / <code>.bat</code> -&gt; small bash wrapper that runs <code>cmd.exe /c '&lt;windows-path&gt;' &quot;$@&quot;</code> via WSL interop. This is how <code>ghr link --path az</code> exposes Azure CLI's <code>az.cmd</code>, for example.</li>
+<li><code>.ps1</code> (and anything else) → rejected. Running PowerShell scripts safely needs a different launcher and arg-quoting model; install <code>pwsh</code> separately if you want it.</li>
+</ul>
+<p>Other guardrails:</p>
+<ul>
+<li>The resolved path must live under <code>/mnt/&lt;letter&gt;/</code> (drvfs); UNC and <code>/mnt/wsl/</code> paths are rejected.</li>
+<li><code>--bin</code> is not supported with the bare form (there is exactly one bin to link).</li>
+<li><code>ghr unlink --path &lt;name&gt;</code> removes the symlink or wrapper created by PATH
+mode. Wrappers are only deleted when their magic comment and embedded Windows
+target match what the manifest recorded, so a user-edited wrapper is left
+alone.</li>
+<li>Automatic one-segment disambiguation requires canonical <code>%APPDATA%</code>
+discovery. If discovery fails, ghr requires <code>--path</code> or
+<code>GHR_WIN_TOOLS_DIR</code> instead of guessing and possibly selecting the wrong
+ownership mode.</li>
+</ul>
+<h2><a href="#recipe-git-credential-manager-from-wsl" id="recipe-git-credential-manager-from-wsl"></a>Recipe: Git Credential Manager from WSL</h2>
+<p>Use this when Git runs natively in WSL but credentials should be prompted for
+and stored by Windows Git Credential Manager.</p>
+<p>In Windows PowerShell:</p>
+<pre><code class="language-powershell">ghr install git-ecosystem/git-credential-manager
+</code></pre>
+<p>Inside WSL:</p>
+<pre><code class="language-sh">ghr link git-ecosystem/git-credential-manager
+git config --global credential.helper manager
+</code></pre>
+<p><code>ghr link</code> exposes the Windows <code>git-credential-manager.exe</code> as
+<code>git-credential-manager</code> on the WSL <code>PATH</code>. Native WSL Git remains in use; when
+Git needs credentials, it runs the linked Windows helper through WSL interop, so
+the sign-in flow and credential storage happen on Windows.</p>
+<p>Do not link the bare Windows Git executable for this setup: that would expose
+Windows Git itself, not just the credential helper. Git authentication through
+GCM does not require a separate <code>keyring</code> install.</p>
+<p>For Azure Repos, also configure WSL Git to pass the organization path:</p>
+<pre><code class="language-sh">git config --global credential.https://dev.azure.com.useHttpPath true
+</code></pre>
+<p>To prefer Microsoft Entra OAuth tokens for Azure Repos, configure the Windows
+Git/GCM settings from Windows PowerShell:</p>
+<pre><code class="language-powershell">git config --global credential.azreposCredentialType oauth
+</code></pre>
+<p>If <code>ghr link</code> cannot find the Windows install, see
+<a href="#locating-the-windows-tools-dir">Locating the Windows tools dir</a>.</p>
+<h2><a href="#recipe-uv-with-azure-devops-feeds-from-wsl" id="recipe-uv-with-azure-devops-feeds-from-wsl"></a>Recipe: uv with Azure DevOps feeds from WSL</h2>
+<p>Use this when <code>uv</code> runs in WSL but Azure DevOps authentication should reuse the
+Windows Microsoft identity cache.</p>
+<p>In Windows PowerShell:</p>
+<pre><code class="language-powershell">ghr install cataggar/keyring
+</code></pre>
+<p>Inside WSL:</p>
+<pre><code class="language-sh">ghr link cataggar/keyring
+ghr install astral-sh/uv
+keyring -b ado diagnose
+export UV_KEYRING_PROVIDER=subprocess
+</code></pre>
+<p>Use an Azure Artifacts index URL that includes the conventional
+<code>VssSessionToken</code> username:</p>
+<pre><code class="language-sh">uv pip install \
+  --index-url &quot;https://VssSessionToken@pkgs.dev.azure.com/&lt;organization&gt;/&lt;project&gt;/_packaging/&lt;feed&gt;/pypi/simple/&quot; \
+  &lt;package&gt;
+</code></pre>
+<p><code>UV_KEYRING_PROVIDER=subprocess</code> tells <code>uv</code> to invoke the <code>keyring</code> command.
+Because <code>ghr link cataggar/keyring</code> points to the Windows <code>keyring.exe</code>, the <code>ado</code>
+backend can reuse the Windows Microsoft identity cache and return the session
+token to <code>uv</code>; the token is not written into the URL or config. This path does
+not require Python <code>artifacts-keyring</code> or a .NET runtime inside WSL.</p>
+<p>For troubleshooting, run <code>keyring -b ado diagnose</code>, then see
+<a href="https://github.com/cataggar/keyring/blob/main/doc/azure-devops.md">cataggar/keyring Azure DevOps</a>
+and <a href="https://docs.astral.sh/uv/concepts/authentication/http/#keyring-providers">uv keyring providers</a>.</p>
+<h2><a href="#locating-the-windows-tools-dir" id="locating-the-windows-tools-dir"></a>Locating the Windows tools dir</h2>
+<p><code>ghr link</code> resolves the Windows-side tools dir in this order:</p>
+<ol>
+<li><code>GHR_WIN_TOOLS_DIR</code> — explicit override. Accepts either a WSL path (<code>/mnt/c/Users/x/AppData/Roaming/ghr/data/tools</code>) or a Windows path (<code>C:\Users\x\AppData\Roaming\ghr\data\tools</code>).</li>
+<li><code>cmd.exe /c echo %APPDATA%</code>, run through <code>wslpath -u</code>. This is the canonical lookup and handles non-default Windows usernames and redirected APPDATA.</li>
+<li>For explicit ID operations, fallback to
+<code>/mnt/c/Users/$USER/AppData/Roaming/ghr/data/tools</code> with a warning, assuming
+the WSL username matches the Windows one. Automatic one-segment
+disambiguation does not use this heuristic.</li>
+</ol>
+<h2><a href="#per-link-manifest" id="per-link-manifest"></a>Per-link manifest</h2>
+<p>For each linked ID, ghr records what it created at
+<code>$XDG_DATA_HOME/ghr/links/by-id/u-&lt;segment&gt;/.../_manifest.json</code> (or under
+<code>~/.local/share</code>). The prefixed segment encoding keeps IDs such as <code>a</code> and
+<code>a/b</code> independent. Bare-executable links live in the sibling
+<code>by-path/&lt;name&gt;.json</code> tree.</p>
+<p>The manifest records the canonical ID, exact published command names, each
+entry's <code>target_kind</code> (<code>&quot;symlink&quot;</code> or <code>&quot;script&quot;</code>), and for <code>&quot;script&quot;</code> entries
+the SHA-256 digest (<code>wrapper_sha256</code>) of the generated wrapper script.
+<code>ghr link</code> and <code>ghr unlink</code> verify each live symlink target or wrapper SHA-256
+still matches what the manifest recorded before replacing or deleting, so a
+user-rewritten symlink or edited wrapper script is never clobbered.
+Validated legacy owner/repo manifests migrate lazily during a full
+reconciliation and can still be unlinked after the Windows install disappears.</p>
+<h2><a href="#recipe-microsoft-authentication-cli-from-wsl" id="recipe-microsoft-authentication-cli-from-wsl"></a>Recipe: Microsoft Authentication CLI from WSL</h2>
+<p>Use this when Microsoft Authentication CLI is installed on Windows and only the
+<code>azureauth</code> binary should be exposed inside WSL.</p>
+<p>In Windows PowerShell:</p>
+<pre><code class="language-powershell">ghr install azuread/microsoft-authentication-cli@0.9.6 --bin azureauth
+</code></pre>
+<p>Inside WSL:</p>
+<pre><code class="language-sh">ghr link azuread/microsoft-authentication-cli --bin azureauth
+</code></pre>
+<p>The release archive also contains <code>createdump.exe</code>. Install-time <code>--bin</code>
+selection keeps that command out of the Windows publication set, while
+link-time <code>--bin</code> limits which already-owned Windows commands are exposed in
+WSL.</p>
+<p class="doc-source"><a href="https://github.com/cataggar/ghr/blob/main/doc/wsl-linking.md">View Markdown source</a></p></main>
+</div>
+
+  <footer class="layout-footer">
+    Built with <a href="https://github.com/cataggar/merjs">merjs</a> &middot; Zig 0.17.1 &middot;
+    <a href="https://github.com/cataggar/ghr">github.com/cataggar/ghr</a><br>
+    <span class="attribution">Logo by
+      <a href="https://www.instagram.com/my_artistic_sidetrip/">Talia Blasquez</a>,
+      licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+    </span>
+  </footer>
+</div></body>
+</html>
